@@ -1,0 +1,100 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ## ユーザー関連のモデル ##
+
+// ユーザーの基本情報と認証情報
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String
+  password  String   // 新規登録で使うパスワード
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // ユーザーとプロフィールの1対1の関係
+  profile   Profile?
+
+  // ユーザーが履修している講義 (多対多)
+  timetableEntries TimetableEntry[]
+
+  // ユーザーが送信したフレンド申請
+  sentFriendRequests Friendship[] @relation("Requester")
+  
+  // ユーザーが受信したフレンド申請
+  receivedFriendRequests Friendship[] @relation("Recipient")
+}
+
+// ユーザーのプロフィール詳細
+model Profile {
+  id        Int      @id @default(autoincrement())
+  faculty   String?
+  hobby     String?
+  club      String?
+  bio       String?
+  
+  // Userモデルとのリレーション定義
+  userId    Int      @unique // 1対1の関係なのでunique
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+// ## 講義・時間割関連のモデル ##
+
+// 講義のマスターデータ
+model Lecture {
+  id        Int      @id @default(autoincrement())
+  name      String
+  teacher   String
+  day       String   // "mon", "tue", etc.
+  time      Int      // 1, 2, 3, 4, 5
+
+  // この講義を履修している学生 (多対多)
+  timetableEntries TimetableEntry[]
+}
+
+// ユーザーと講義の多対多関係を繋ぐ中間テーブル
+model TimetableEntry {
+  userId    Int
+  lectureId Int
+  
+  // リレーション定義
+  user      User     @relation(fields: [userId], references: [id])
+  lecture   Lecture  @relation(fields: [lectureId], references: [id])
+
+  // 同じユーザーが同じ講義を複数登録できないように複合主キーを設定
+  @@id([userId, lectureId])
+}
+
+
+// ## フレンド関連のモデル ##
+
+// フレンド関係を管理
+model Friendship {
+  id          Int      @id @default(autoincrement())
+  status      String   // "pending" or "accepted"
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // 申請を送ったユーザー
+  requesterId Int
+  requester   User     @relation("Requester", fields: [requesterId], references: [id])
+
+  // 申請を受け取ったユーザー
+  recipientId Int
+  recipient   User     @relation("Recipient", fields: [recipientId], references: [id])
+  
+  // 同じ組み合わせの申請が重複しないように設定
+  @@unique([requesterId, recipientId])
+}

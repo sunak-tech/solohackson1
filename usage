@@ -1,0 +1,118 @@
+・フロントエンド
+
+APIの処理はどこに書く？
+
+基本的に
+page.tsx（HTMLとかCSSの進化系！reactのファイル）みたいなコンポーネント内に書く。
+
+多くなってきたらapi.tsみたいなファイルに書いて、コンポーネントのほうはimportして呼び出せばok!
+
+
+　API処理の書れ
+
+ユーザーの操作（入力やクリック）を検知する。
+
+送るべきデータ（「趣味を"読書"にして！」）を準備する。
+
+バックエンドの正しい窓口（URL）に、正しい方法（fetch）で注文（リクエスト）を出す。
+
+バックエンドからの返事（成功したか、失敗したか）を受け取って、画面に反映させる（「更新しました！」と表示するなど）
+
+例
+
+// frontend/src/app/profile/page.tsx
+
+// 保存ボタンが押されたときの処理
+const handleUpdate = async () => {
+  // 1. ユーザーが入力した新しい趣味のデータを準備
+  const updatedData = { hobby: '読書' }; 
+
+  // 2. バックエンドの正しい窓口に注文を出す
+  const response = await fetch(`http://localhost:8787/api/users/1/profile`, {
+    method: 'PUT', // 更新なのでPUTメソッド
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(updatedData), // 注文内容をJSON形式で渡す
+  });
+
+  // 3. シェフからの返事を受け取る
+  if (response.ok) {
+    // 4. 成功したら画面にメッセージを表示
+    alert('プロフィールを更新しました！');
+  } else {
+    alert('更新に失敗しました。');
+  }
+};
+
+
+
+
+・バックエンド (Hono) のAPI処理を複数ファイルに分けるには？
+結論: Honoの .route() という機能を使って、ルーターを分割します。
+
+backend/src/index.ts が長くなってきたら、機能ごとにファイルを分けましょう。例えば、ユーザー関連のAPIを別ファイルに切り出してみます。
+
+backend/src/routes フォルダを作成し、その中に users.ts ファイルを作ります。
+
+users.ts でユーザー関連のルートを定義します
+
+
+　API処理の流れ
+
+
+注文（リクエスト）を受け付ける窓口（エンドポイント）を用意する。
+
+注文内容（送られてきたデータ）をチェックする。
+
+厨房の奥にある食材庫（データベース）にアクセスして、データを実際に変更（調理）する。
+
+調理結果（成功したか、更新後のデータなど）を皿に盛り付け（JSON形式にして）、お客さんに返す。
+
+例
+// backend/src/index.ts
+
+// 1. 注文を受け付ける窓口を用意
+app.put('/api/users/:id/profile', async (c) => {
+  const id = c.req.param('id'); // URLからユーザーIDを取得
+
+  // 2. お客さんから送られてきた注文内容（データ）を確認
+  const updatedProfile = await c.req.json(); 
+  // 本来はここでデータが正しいかバリデーションも行う
+
+  // 3. 食材庫（データベース）のデータを実際に変更する
+  // (今回はダミーデータで代用)
+  const user = dummyUsers.find(u => u.id === Number(id));
+  if (user) {
+    user.profile.hobby = updatedProfile.hobby; // 趣味を「読書」に更新
+    console.log(`User ${id}の趣味を${user.profile.hobby}に更新しました`);
+  } else {
+    return c.json({ error: 'User not found' }, 404); // ユーザーが見つからなければエラーを返す
+  }
+
+  // 4. 調理結果を皿に盛り付けて返す
+  return c.json(user.profile);
+});
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

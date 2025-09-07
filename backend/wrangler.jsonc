@@ -1,0 +1,57 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "campus_compass_backend",
+	"main": "src/index.ts",
+	"compatibility_date": "2025-09-06",
+	// D1データベースのバインディング設定
+	"d1_databases": [
+		{
+			// Hono のコード内でこの名前 (DB) でアクセスする
+			"binding": "DB",
+			"database_name": "campus-compass-db",
+			// wrangler d1 create で作成されたID
+			"database_id": "f2279041-1974-466a-965f-17a8f75f3213",
+		},
+		{
+			"binding": "campus_compass_db_preview",
+			"database_name": "campus-compass-db-preview",
+			"database_id": "bae1c532-86ee-4a90-842c-6e211c02a34a"
+		}
+	],
+	// ローカル開発時に D1 プロキシを有効にする設定
+	"dev": {
+		"d1_proxy": "DB=campus-compass-db-local"
+	}
+	// "compatibility_flags": [
+	//   "nodejs_compat"
+	// ],
+	// "vars": {
+	//   "MY_VAR": "my-variable"
+	// },
+	// "kv_namespaces": [
+	//   {
+	//     "binding": "MY_KV_NAMESPACE",
+	//     "id": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	//   }
+	// ],
+	// "r2_buckets": [
+	//   {
+	//     "binding": "MY_BUCKET",
+	//     "bucket_name": "my-bucket"
+	//   }
+	// ],
+	// "d1_databases": [
+	//   {
+	//     "binding": "MY_DB",
+	//     "database_name": "my-database",
+	//     "database_id": ""
+	//   }
+	// ],
+	// "ai": {
+	//   "binding": "AI"
+	// },
+	// "observability": {
+	//   "enabled": true,
+	//   "head_sampling_rate": 1
+	// }
+}
